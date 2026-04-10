@@ -1,5 +1,6 @@
 package com.jobportal.controller;
 
+import com.jobportal.dto.ApiResponse;
 import com.jobportal.dto.ApplicationRequest;
 import com.jobportal.dto.ApplicationResponse;
 import com.jobportal.entity.Role;
@@ -7,6 +8,8 @@ import com.jobportal.entity.User;
 import com.jobportal.exception.BadRequestException;
 import com.jobportal.service.ApplicationService;
 import com.jobportal.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/applications")
 @RequiredArgsConstructor
+@Tag(name = "Application APIs", description = "Job application APIs for students")
 public class ApplicationController {
 
     private final ApplicationService applicationService;
@@ -31,20 +35,24 @@ public class ApplicationController {
 
     @PostMapping("/apply")
     @PreAuthorize("hasRole('STUDENT')")
-    public ResponseEntity<ApplicationResponse> applyToJob(@Valid @RequestBody ApplicationRequest request,
-                                                          Authentication authentication) {
+    @Operation(summary = "Apply to job", description = "Student applies to a job")
+    public ResponseEntity<ApiResponse<ApplicationResponse>> applyToJob(@Valid @RequestBody ApplicationRequest request,
+                                                                        Authentication authentication) {
         User loggedInUser = userService.getByEmail(authentication.getName());
+        ApplicationResponse response = applicationService.applyToJob(loggedInUser.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(applicationService.applyToJob(loggedInUser.getId(), request));
+                .body(ApiResponse.success("Application submitted successfully", response));
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ApplicationResponse>> getApplicationsByUser(@PathVariable Long userId,
-                                                                            Authentication authentication) {
+    @PreAuthorize("hasRole('STUDENT')")
+    @Operation(summary = "Get user applications", description = "Fetch applications for a student user")
+    public ResponseEntity<ApiResponse<List<ApplicationResponse>>> getApplicationsByUser(@PathVariable Long userId,
+                                                                                            Authentication authentication) {
         User loggedInUser = userService.getByEmail(authentication.getName());
         if (loggedInUser.getRole() == Role.STUDENT && !loggedInUser.getId().equals(userId)) {
             throw new BadRequestException("Students can only view their own applications");
         }
-        return ResponseEntity.ok(applicationService.getApplicationsByUserId(userId));
+        return ResponseEntity.ok(ApiResponse.success("Applications fetched successfully", applicationService.getApplicationsByUserId(userId)));
     }
 }

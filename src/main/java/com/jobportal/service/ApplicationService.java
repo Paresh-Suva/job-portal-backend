@@ -13,10 +13,12 @@ import com.jobportal.repository.JobRepository;
 import com.jobportal.repository.UserRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
@@ -41,6 +43,7 @@ public class ApplicationService {
                         .status(ApplicationStatus.APPLIED)
                         .build()
         );
+        log.info("Application submitted: userId={}, jobId={}", userId, request.getJobId());
         return toResponse(savedApplication);
     }
 

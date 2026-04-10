@@ -9,16 +9,20 @@ import com.jobportal.repository.CompanyRepository;
 import com.jobportal.repository.JobRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class JobService {
 
     private final JobRepository jobRepository;
     private final CompanyRepository companyRepository;
 
-    public JobResponse createJob(JobRequest request) {
+    public JobResponse createJob(JobRequest request, String recruiterEmail) {
         Company company = getCompanyById(request.getCompanyId());
         Job job = Job.builder()
                 .title(request.getTitle())
@@ -27,13 +31,19 @@ public class JobService {
                 .salary(request.getSalary())
                 .company(company)
                 .build();
-        return toResponse(jobRepository.save(job));
+        Job saved = jobRepository.save(job);
+        log.info("Job created: recruiterEmail={}, jobId={}", recruiterEmail, saved.getId());
+        return toResponse(saved);
     }
 
     public List<JobResponse> getAllJobs() {
         return jobRepository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    public Page<JobResponse> getJobs(Pageable pageable) {
+        return jobRepository.findAll(pageable).map(this::toResponse);
     }
 
     public JobResponse getJobById(Long jobId) {
